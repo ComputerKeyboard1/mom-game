@@ -2,10 +2,9 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ["*.zip", "patch/**"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency: pages
@@ -17,11 +16,22 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # A new mom-game-site.zip is unpacked into site/ and then removed
       - run: |
-          mkdir _site
-          unzip -q mom-game-site.zip -d _site
-          if [ -d patch ]; then cp -r patch/. _site/; fi
+          if [ -f mom-game-site.zip ]; then
+            mkdir -p site
+            unzip -qo mom-game-site.zip -d site
+            git rm -q mom-game-site.zip
+            git add site
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -qm "Unpack the game into site/"
+            git push
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - run: sleep 10
       - id: d
         uses: actions/deploy-pages@v4
