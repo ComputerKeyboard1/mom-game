@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>המשחק של אמא</title>
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b5563">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="המשחק של אמא">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* "light dark": the game has its own colours in both, so a browser in dark mode has no reason to repaint it */
+:root{color-scheme:light dark;--sea:#1b9aaa;--deep:#0b5563;--sand:#ffe3b0;--coral:#ff5d5d;--ink:#123640;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--deep);color:var(--ink);font:500 17px/1.4 Fredoka,Rubik,Arial,sans-serif;overflow:hidden;display:grid;place-items:center}
+#stage{position:relative;width:min(100vw,80vh);height:100%;overflow:hidden;background:var(--sea);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.screen{position:absolute;inset:0}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+h1,h2,p{margin:0}
+.cta{background:var(--coral);color:#fff;font-weight:600;font-size:20px;border-radius:99px;padding:12px 30px;min-height:50px;box-shadow:0 5px 0 #b93545}
+.cta:active{transform:translateY(4px);box-shadow:0 1px 0 #b93545}
+svg{display:block}
+#mall>svg,#end>svg{position:absolute;inset:0;width:100%;height:100%}
+#map{background:#3fb3d6}#land{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);aspect-ratio:2/3;height:max(100%,calc(min(100vw,80vh)*1.5));background:url(img/map.webp) center/100% 100%}
+#map h1,#map>p{z-index:3;text-shadow:0 2px 8px #0b4a6699}
+#map h1{position:absolute;top:3.2%;inset-inline:16px;text-align:center;font-size:clamp(32px,6vh,50px);line-height:1.05;font-weight:700;color:#fff}
+#map>p{position:absolute;top:calc(3.2% + clamp(38px,7vh,58px));inset-inline:20px;text-align:center;color:#fff}
+.place{position:absolute;transform:translate(-50%,-50%);width:36%;height:15%;border-radius:20px}.place:active{background:#fff3}
+.tag{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);background:#fff;border-radius:99px;padding:3px 14px;font-weight:600;white-space:nowrap;box-shadow:0 3px 0 #0003}
+@media(min-aspect-ratio:17/25) and (max-width:700px){[data-k=end] .tag{transform:translate(-50%,-26px)}}
+.mcake{position:absolute;left:32%;top:4%;width:36%;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 8px #0004}
+.tag.done{background:#ffd23f}
+#walker{position:absolute;width:20%;transform:translate(-50%,-92%);transition:left .9s ease-in-out,top .9s ease-in-out;pointer-events:none}
+#walker svg,.pic svg{width:100%;height:100%;overflow:visible}
+.bar{position:absolute;z-index:5;top:10px;inset-inline:10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.pill{background:#fff;border-radius:99px;padding:5px 14px;font-weight:600;font-variant-numeric:tabular-nums;min-height:36px;display:flex;align-items:center;gap:6px}
+.round{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.round svg{width:24px;height:24px}
+#sound{position:absolute;z-index:30;bottom:12px;left:12px}
+#full{position:absolute;z-index:30;bottom:12px;right:12px}#map:not([hidden])~#full{right:auto;left:64px}#full.on .in,#full:not(.on) .out{display:none}
+#puz:not([hidden])~#full{display:none}
+#anew{position:absolute;z-index:5;bottom:14px;right:12px;min-height:44px;padding:8px 16px;border-radius:22px;background:#fffc;color:#123640;font-size:15px}
+#sound.off .on{display:none}#sound:not(.off) .x{display:none}
+/* home */
+#home{background:#cdb9a2;display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* the house covers the screen: on a tall phone a little of its sides stays outside, all the tasks are in */
+#box{position:relative;width:max(100%,min(128%,75vh));width:max(100%,min(128%,75dvh));aspect-ratio:3/4;flex:none}
+#house{width:100%;height:100%;display:block}
+#under{position:absolute;z-index:4;bottom:12px;inset-inline:64px;min-height:44px;display:grid;place-items:center;text-align:center;font-weight:600;font-size:17px;line-height:1.2;color:#4a2f1c;pointer-events:none}#hint:not(:empty){background:#fffaf0f2;border-radius:18px;padding:6px 14px;box-shadow:0 3px 8px #4a2f1c33}
+#begin{position:absolute;z-index:4;left:50%;bottom:82px;transform:translateX(-50%)}#begin:active{transform:translate(-50%,4px)}
+.ask{--p:1;--c:#ff7a59;position:absolute;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff8,#fff0 45%),conic-gradient(var(--c) calc(var(--p)*360deg),#e9dcc8 0);display:grid;place-items:center;animation:ask .3s cubic-bezier(.3,1.7,.6,1),hop .7s .3s infinite alternate ease-in-out;box-shadow:0 5px 9px #4a2f1c55,0 2px 0 #b99a78,inset 0 -2px 3px #7a553355,inset 0 1px 1px #fff}
+.ask::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 38% 26%,#fff,#fff6e6 55%,#f1dcbd);box-shadow:inset 0 2px 4px #7a553340,0 1px 1px #fff}
+.ask::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+.ask img{position:relative;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 2px #4a2f1c66);pointer-events:none}
+.ask.hurry{animation:hop .22s infinite alternate}
+.ask.on{--c:#2fa866;animation:none}.ask.on::before{background:radial-gradient(circle at 38% 26%,#fff,#e2f8ea 60%,#bfe9cf)}
+.ask b{position:absolute;z-index:1;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:linear-gradient(#45c97f,#23905a);color:#fff;font-size:15px;line-height:24px;box-shadow:0 2px 2px #0003}
+@keyframes hop{to{transform:translate(-50%,-68%)}}
+@keyframes ask{from{transform:translate(-50%,-50%) scale(.2)}}
+#say{position:absolute;left:0;top:0;background:#fff;border-radius:18px;padding:6px 15px;font-weight:700;font-size:20px;white-space:nowrap;box-shadow:0 3px 8px #5a3a2244;pointer-events:none}
+#hHeart{color:var(--coral);letter-spacing:2px;direction:ltr}
+.wob{animation:wob .4s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wob{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.steam{animation:steam 1.4s infinite}@keyframes steam{from{opacity:.9}to{opacity:0;transform:translateY(-12px)}}
+#walk{background:#6f7f55}#path{width:100%;height:100%;display:block}#skip{position:absolute;top:14px;left:14px;font-size:17px;padding:8px 20px;min-height:44px}
+/* mom running: four pictures side by side */
+.mrun{width:100%;aspect-ratio:1;background:url(img/run.webp) 33.333% 0/400% 100% no-repeat}
+.run .mrun{animation:mrun .78s steps(4,jump-none) infinite}@keyframes mrun{from{background-position:0 0}to{background-position:100% 0}}
+.air .mrun{animation:none!important;background:url(img/m-jump.webp) 60% 100%/auto 92% no-repeat}
+.pic svg svg,#end svg svg{overflow:hidden}
+/* mall */
+#mall{background:#cdeef0;cursor:pointer}
+#strip{position:absolute;inset:0;overflow:hidden}
+#shops{position:absolute;inset:0 auto 0 0;background:url(img/mallbg.webp) 0 0/auto 100% repeat-x;will-change:transform}
+.item,#runner{position:absolute;left:0;bottom:15%;will-change:transform;pointer-events:none}
+.item svg,#runner svg{overflow:visible;width:100%;height:100%}
+.hey{position:absolute;left:50%;top:-34px;transform:translateX(-50%);background:#fff;border-radius:14px;padding:2px 12px;font-size:19px;box-shadow:0 3px 8px #0003}
+#runner{width:46%;z-index:3}
+#meters{position:absolute;z-index:5;top:62px;inset-inline:8px;display:flex;justify-content:center;gap:6px}
+.meter{background:#fff;border-radius:14px;padding:4px 6px;flex:1;max-width:86px;text-align:center;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums;direction:ltr}
+.meter svg{width:100%;height:36px}
+.meter.full{background:#c9f7d8}.meter.bad{animation:shake .4s;background:#ffc9c9}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#heart{color:var(--coral);letter-spacing:2px;direction:ltr}
+/* drive */
+#drive{background:#9fd3ee}
+#roadCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#nav{position:absolute;z-index:4;top:62px;inset-inline:10px;background:#fff;border-radius:20px;padding:8px 12px 7px;box-shadow:0 3px 10px #0002;font-weight:600;line-height:1.2}
+#navTop{display:flex;align-items:center;gap:10px;font-size:18px}#navTop>span{flex:1}#navTop b{font-variant-numeric:tabular-nums;white-space:nowrap;color:#1379c4}
+#navTop svg{width:34px;height:34px;flex:none;background:#1e9bf0;border-radius:11px}
+#track{position:relative;height:38px;margin:7px 18px 0;direction:ltr}
+#track::before,#track i{content:"";position:absolute;left:0;top:17px;height:6px;border-radius:9px;background:#d5e4ee}#track::before{right:0}#track i{background:#1e9bf0}
+#track span{position:absolute;top:3px;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:#fff;border:3px solid #b9cbd8;display:grid;place-items:center;overflow:hidden}
+#track span.ok{border-color:#2fa866;background:#e2f8ea}#track span.next{border-color:#1e9bf0}
+#track img{width:25px;height:25px;object-fit:contain}
+#track em{position:absolute;top:2px;width:40px;margin-left:-20px;height:36px;background:url(img/c-side2.webp) center/contain no-repeat;transform:scaleX(-1);filter:drop-shadow(0 1px 2px #0005)}
+#pads{position:absolute;z-index:4;inset:auto 0 0;height:190px;touch-action:none;background:linear-gradient(#12364000,#123640aa);direction:ltr}
+#wheel{position:absolute;left:50%;bottom:10px;width:168px;height:168px;margin-left:-84px;cursor:grab;touch-action:none;filter:drop-shadow(0 4px 6px #0006)}
+#wheel img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;will-change:transform}
+.pad{position:absolute;bottom:62px;width:88px;height:88px;border-radius:26px;background:#fff;box-shadow:0 5px 0 #0004;font-weight:700;font-size:18px;display:grid;place-items:center;align-content:center;gap:1px;touch-action:none}
+.pad.down{transform:translateY(4px);box-shadow:0 1px 0 #0004}.pad svg{width:42px;height:38px}
+#brake{right:10px;background:#ff5d5d;color:#fff}#brake.glow{animation:glow .5s infinite alternate}@keyframes glow{to{box-shadow:0 0 0 9px #fff9,0 5px 0 #0004}}
+#horn{left:10px;background:#ffd23f}
+#pop{position:absolute;z-index:6;inset-inline:14px;top:178px;background:#123640;color:#fff;border-radius:22px;padding:11px 14px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px;line-height:1.25;box-shadow:0 6px 18px #0004;animation:drop .35s cubic-bezier(.3,1.4,.6,1)}@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+#pop span{flex:1}#pop button{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center}#pop svg{width:26px;height:26px}
+#tip{position:absolute;z-index:7;left:50%;top:180px;transform:translateX(-50%);background:#fffffff2;border-radius:99px;padding:7px 18px;font-weight:700;font-size:19px;white-space:nowrap}
+#pop:not([hidden])+#tip{top:262px}
+/* short screen: a phone browser whose own bars take a lot of the height */
+@media(max-height:620px){#nav{top:8px;inset-inline:62px 8px;padding:5px 10px 4px}#navTop{font-size:16px;gap:8px}#navTop svg{width:28px;height:28px}#track{margin-top:2px}#drive>.bar>.pill{display:none}
+#puz #puzT{font-size:21px}#tip{top:96px;font-size:17px;padding:5px 16px}#pop{top:96px}#pop:not([hidden])+#tip{top:178px}}
+.face{width:58px;height:58px;border-radius:50%;flex:none;background:#fffaf0 center/cover;border:2px solid #fff}
+#drive.intro #nav,#drive.intro #pads,#drive.intro .bar,#drive.intro #tip{display:none}
+.stopPic{position:relative;height:100%;overflow:hidden}.stopPic img,.stopPic svg{position:absolute;bottom:0;object-fit:contain;object-position:50% 100%}
+#card .pic:has(.stopPic){height:min(300px,40vh)}.stopPic{border-radius:18px}.stopPic .b{height:100%;width:100%;left:-8%}.stopPic .m{right:3%}.stopPic .w{right:41%}.stopPic.sw .w{right:1%}.stopPic.sw .m{right:auto;left:3%}.stopPic .t{height:30%;right:46%}
+#skip2{position:absolute;z-index:6;top:14px;left:14px;font-size:17px;padding:8px 20px;min-height:44px}
+/* puzzle */
+#puz{background:radial-gradient(circle at 50% 20%,#37b3c4,#0b5563 85%);touch-action:none}
+#puzT{position:absolute;inset-inline:64px;top:14px;text-align:center;color:#fff;font-size:26px;line-height:1.15;font-weight:700}
+#puzN{position:absolute;inset-inline:12px;text-align:center;color:#fff;font-weight:600;font-size:20px}
+#puz .cta{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}#puz .cta:active{transform:translate(-50%,4px)}
+#puz:not([hidden])~#sound{bottom:auto;top:10px;left:10px}
+#puz.col:not([hidden])~#sound{top:auto;bottom:14px}
+#frame{position:absolute;border-radius:10px;background:#fffaf0;box-shadow:0 0 0 8px #fffaf0,0 8px 22px 8px #0005;transition:opacity .5s}
+#frame i{position:absolute;inset:0;border-radius:4px;background:url(img/puzzle.webp) 0 0/100% 100%;opacity:.16}
+#frame svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pc{position:absolute;left:0;top:0;touch-action:none;perspective:700px}
+.pc svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #0006)}
+.pc.lay{transition:transform .28s ease-out,width .28s ease-out,height .28s ease-out}.pc.drag{z-index:9}.pc.drag svg{filter:drop-shadow(0 9px 9px #0006)}
+.pc.in{pointer-events:none}.pc.in svg{filter:none}.pc.in.new{animation:lock .35s}@keyframes lock{50%{filter:brightness(1.35)}}
+.pc .two{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s ease-in-out}.pc.flip .two{transform:rotateY(180deg)}
+.pc .two>*{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.pc .ph{inset:16.67%;width:66.67%;height:66.67%;object-fit:cover;transform:rotateY(180deg)}
+.pc.go{transition:transform 1s cubic-bezier(.5,0,.2,1),width 1s cubic-bezier(.5,0,.2,1),height 1s cubic-bezier(.5,0,.2,1)}.pc.go .ph,.pc.go .two{transition:inset .4s,width .4s,height .4s}.pc.go .ph{inset:0;width:100%;height:100%}
+#puz .big{position:absolute;inset:0;z-index:12;background:#0b5563e8;display:grid;place-items:center;padding:16px}#puz .big img{max-width:100%;max-height:92%;border:5px solid #fffaf0;border-radius:14px}
+.won3{display:flex;gap:2%;justify-content:center;height:100%;align-items:center}.won3 svg{width:31%;height:auto;max-height:100%;overflow:visible;filter:drop-shadow(0 3px 4px #0004);animation:pop .45s backwards cubic-bezier(.3,1.6,.6,1)}.won3 svg:nth-child(2){animation-delay:.15s}.won3 svg:nth-child(3){animation-delay:.3s}
+.fly{position:absolute;width:15%;z-index:4;pointer-events:none}.fly svg{overflow:visible;filter:drop-shadow(0 3px 4px #0005)}
+.party{position:absolute;left:50%;bottom:98%;background:var(--coral);color:#fff;border-radius:99px;padding:5px 16px;font-size:19px;font-weight:600;white-space:nowrap;box-shadow:0 4px 0 #b93545;transform:translateX(-50%);animation:come .6s infinite alternate ease-in-out}
+.party::after{content:"";position:absolute;left:50%;top:92%;margin-left:-8px;border:8px solid transparent;border-top-color:var(--coral)}@keyframes come{to{transform:translate(-50%,-9px)}}
+/* card */
+#card{z-index:20;background:#0b5563d9;display:grid;place-items:center;padding:20px}
+#card>div{background:var(--paper);border-radius:28px;padding:20px;width:min(100%,430px);max-height:100%;overflow:auto;text-align:center;display:grid;gap:13px;justify-items:center}
+#card h2{font-size:27px;line-height:1.15;font-weight:700}
+#card .pic{width:100%;height:min(210px,28vh)}
+#card .say{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:9px 16px;font-size:20px;font-weight:600;line-height:1.3;animation:pop .35s cubic-bezier(.3,1.6,.6,1)}
+#card ul{margin:0;padding:0;list-style:none;text-align:start;display:grid;gap:4px}
+@keyframes pop{from{transform:scale(.3)}}
+.link{min-height:44px;text-decoration:underline;text-underline-offset:4px}
+#end{background:#3a4a6a;overflow:hidden}#end .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 100%}#end .me{position:absolute;left:-3%;bottom:13%;height:42%}#end div{text-shadow:0 2px 10px #0b2a4699}
+#end div{position:absolute;inset-inline:16px;top:9%;text-align:center;color:#fff}
+#end h2{font-size:clamp(38px,8vh,60px);line-height:1.05}
+#end .link{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);color:#fff}
+.conf{animation:fall linear infinite}@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(720px)}}
+@media(prefers-reduced-motion:reduce){.wob,.ask,.steam,.conf,.say,.meter,.party,.won3 svg,.pc{animation:none!important}#walker,.pc,.pc.lay,.pc.go,.pc .two,.pc.go .two,.pc.go .ph{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+ <section id="map" class="screen">
+  
+  <h1>המשחק של אמא</h1><p id="mapNote"></p>
+  <div id="land"><div id="places"></div><div id="walker"></div></div>
+  <button id="anew" hidden>משחק חדש</button>
+ </section>
+ <section id="walk" class="screen" hidden><canvas id="path" aria-hidden="true"></canvas><button id="skip" class="cta" hidden>דלגי</button></section>
+ <section id="home" class="screen" hidden>
+  <div class="bar"><button class="round quit" aria-label="חזרה למפה"></button><span class="pill" id="hScore"></span><span class="pill" id="hHeart"></span></div>
+  <div id="box"><canvas id="house" role="img" aria-label="הבית מבפנים"></canvas><div id="asks"></div><div id="say" role="status" hidden></div></div>
+  <button id="begin" class="cta" hidden>מתחילים</button>
+  <div id="under"><p id="hint"></p></div>
+ </section>
+ <section id="mall" class="screen" hidden>
+  <div id="strip"><div id="shops"></div><div id="items"></div><div id="runner"></div></div>
+  <div class="bar"><button class="round quit" aria-label="חזרה למפה"></button><span class="pill">קניון עיר ימים</span><span class="pill" id="heart"></span></div>
+  <div id="meters"></div>
+ </section>
+ <section id="drive" class="screen" hidden>
+  <canvas id="roadCv" role="img" aria-label="הכביש והאוטו של אמא"></canvas>
+  <div class="bar"><button class="round quit" aria-label="חזרה למפה"></button><span class="pill">כביש 553</span><span style="width:44px"></span></div>
+  <div id="nav"><div id="navTop"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 27V9M9.500 16 17 8.500 24.500 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="navT"></span><b id="navM"></b></div><div id="track"></div></div>
+  <div id="pop" role="status" hidden></div><div id="tip" role="status" hidden></div>
+  <div id="pads"><button id="horn" class="pad"><svg viewBox="0 0 24 24" fill="none" stroke="#123640" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h3l7 4V6l-7 4ZM17 9q2 3 0 6M20 6.500q4 5.500 0 11"/></svg>צופר</button><div id="wheel" role="img" aria-label="הגה, גוררים ימינה או שמאלה"><img src="img/i-wheel.webp" alt="" draggable="false"></div><button id="brake" class="pad"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><rect x="5" y="6" width="14" height="11" rx="3"/><path d="M9 9v5M12 9v5M15 9v5" stroke-linecap="round"/></svg>בלם</button></div>
+  <button id="skip2" class="cta" hidden>דלגי</button>
+ </section>
+ <section id="puz" class="screen" hidden></section>
+ <section id="end" class="screen" hidden></section>
+ <section id="card" class="screen" hidden><div></div></section>
+ <button id="full" class="round" hidden aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="#123640" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="in" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="out" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+ <button id="sound" class="round" aria-label="צלילים"><svg viewBox="0 0 24 24" fill="none" stroke="#123640" stroke-width="2.2" stroke-linecap="round"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="#123640"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="x" d="m16 9 6 6m0-6-6 6"/></svg></button>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),rnd=n=>Math.random()*n,pick=a=>a[Math.floor(rnd(a.length))];
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(rnd(i--));[a[i],a[j]]=[a[j],a[i]]}return a};
+const svg=(vb,s,x='')=>`<svg viewBox="${vb}" ${x} aria-hidden="true">${s}</svg>`;
+
+const at=(x,y,s,g)=>`<g transform="translate(${x} ${y}) scale(${s})">${g}</g>`;
+
+/* ---------- items ---------- */
+const T=(s,x,y,f,c='#fff',e='')=>`<text x="${x}" y="${y}" font-size="${f}" font-weight="700" text-anchor="middle" fill="${c}" font-family="Fredoka,Arial" ${e}>${s}</text>`;
+const PIC=(k,x=0,y=0,w=100)=>`<image href="img/i-${k}.webp" x="${x}" y="${y}" width="${w}" height="${w}" preserveAspectRatio="xMidYMax"/>`;
+const SIGN={mango:['MANGO','#fff'],zara:['ZARA','#111']};
+const IT={coffee:{w:62,max:1},bag:{w:78,max:2},under:{w:62,max:3},pj:{w:78,max:2},caps:{w:46},mango:{w:82},zara:{w:82},opt:{w:84},student:{w:84}};
+for(const k in IT)IT[k].s=PIC(k)+(SIGN[k]?`<text x="50" y="25" font-size="13" font-weight="700" text-anchor="middle" fill="${SIGN[k][1]}" font-family="Fredoka,Arial">${SIGN[k][0]}</text>`:'');
+const itemSvg=k=>svg('0 0 100 100',IT[k].s);
+
+/* ---------- sound ---------- */
+let ac,mute=false;
+const tone=(f,d=.16,v=.08,at=0,to=0)=>{if(mute||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)};
+/* Sound is allowed only after a touch. On an iPhone, web audio is also silent while the ring switch is off, unless the page counts as a player: hence the silent loop. */
+const hum=new Audio('media/silence.mp3');hum.loop=true;hum.preload='auto';let warm=0;
+function wake(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ try{ac??=new(window.AudioContext||webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}
+ if(hum.paused&&!mute)hum.play().catch(()=>{});
+ if(!ac)return;if(mode==='map'&&!audio.now())audio.play(...MUSIC.map);
+ if(!warm){warm=1;audio.warm([...Object.values(DOING),'footsteps','task-new','task-done','task-missed','entrance-walk','home-win','car-horn','ringtone'].map(n=>`media/sfx/${n}.mp3`).concat(Object.values(VOICE).map(n=>`media/${n}.mp3`)),['drive','mall','home'].map(k=>MUSIC[k][0]))}}
+for(const e of['pointerdown','touchend','click','keydown'])addEventListener(e,wake,true);
+const good=()=>{tone(660);tone(990,.22,.07,.09)},bad=()=>tone(260,.4,.1,0,110),win=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,.09,i*.13));
+/* full screen: a tap on the first button opens it on a phone, the corner button switches it. iPhones have no full screen for pages, so there the button stays away */
+const FS=document.fullscreenEnabled,full=on=>{if(FS)(on?document.documentElement.requestFullscreen({navigationUI:'hide'}):document.exitFullscreen()).catch(()=>{})};
+$('full').hidden=!FS;$('full').onclick=()=>full(!document.fullscreenElement);
+document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('full').classList.toggle('on',on);$('full').setAttribute('aria-label',on?'יציאה ממסך מלא':'מסך מלא')});
+$('sound').onclick=()=>{mute=!mute;audio.mute(mute);$('sound').classList.toggle('off',mute)};
+/* Background music with fades around family recordings.
+   Uses the game's existing `ac` (AudioContext) and `mute`. */
+const audio=(()=>{
+ let master,cur=null,key='',talking=0,job=0;const raw={},buf={},pos={},VOL=.35; // raw: the files as downloaded. buf: ready to play
+  // cur: the music that plays now. pos: where a track stopped
+ const init=()=>{if(master||!ac)return;master=ac.createGain();master.gain.value=mute?0:1;master.connect(ac.destination)};
+ const get=u=>raw[u]??=fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.arrayBuffer()}).catch(e=>{delete raw[u];throw e});
+ const load=u=>buf[u]??=get(u).then(b=>ac.decodeAudioData(b.slice(0))).catch(e=>{delete buf[u];throw e});
+ const fade=(to,sec)=>{if(!cur)return;const g=cur.g.gain,t=ac.currentTime,v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);g.linearRampToValueAtTime(to,t+sec)};
+ const back=sec=>{if(!talking&&cur)fade(cur.vol,sec)};
+ return{
+  /* audio.play('media/drive-music.mp3',18.95,136.47). resume: go on from the point where this track last stopped */
+  async play(url,loopStart=0,loopEnd=0,{vol=VOL,resume=false}={}){init();if(!master||key===url)return;this.stop();key=url;const id=++job;
+   let b;try{b=await load(url)}catch{if(id===job)key='';return}
+   if(id!==job)return;const s=ac.createBufferSource(),g=ac.createGain(),from=resume?pos[url]||0:0;g.gain.value=0;s.buffer=b;s.loop=true;s.loopStart=loopStart;s.loopEnd=loopEnd||b.duration;s.connect(g);g.connect(master);s.start(0,from);
+   cur={s,g,vol,url,at:ac.currentTime-from,len:b.duration};back(1)},
+  stop(){job++;key='';if(!cur)return;pos[cur.url]=(ac.currentTime-cur.at)%cur.len;delete buf[cur.url];fade(0,.4);cur.s.stop(ac.currentTime+.45);cur=null},
+  /* music fades out, the recording plays, music fades back in. Resolves when the recording ends. */
+  async voice(url){init();if(!master||mute)return;let b;try{b=await load(url)}catch{return}
+   talking++;fade(0,.4);
+   try{await new Promise(done=>{const s=ac.createBufferSource();s.buffer=b;s.connect(master);s.onended=done;s.start(ac.currentTime+.3)})}catch{}
+   talking--;back(.9)},
+  /* short effect; does not touch the music. const stop=audio.sfx(url,{vol:.8,loop:false}); stop() ends it early */
+  sfx(url,{vol=.8,loop=false}={}){init();let s,g,off=false;const stop=()=>{off=true;if(s){g.gain.setTargetAtTime(0,ac.currentTime,.04);s.stop(ac.currentTime+.25);s=null}};
+   if(!master||mute)return stop;load(url).then(b=>{if(off)return;s=ac.createBufferSource();s.buffer=b;s.loop=loop;g=ac.createGain();g.gain.value=vol;s.connect(g);g.connect(master);s.start()}).catch(()=>{});return stop},
+  /* true: the music fades out while she does a chore; false: it comes back */
+  duck(on){if(!master)return;talking+=on?1:-1;on?fade(0,.5):back(1)},
+  mute(on){init();master?.gain.setTargetAtTime(on?0:1,ac.currentTime,.03)},
+  /* loads the short sounds one after the other, so that they start at once */
+  async warm(l,music){(async()=>{for(const u of music)await get(u).catch(()=>{})})();for(const u of l)await load(u).catch(()=>{})},
+  now:()=>key,
+  level:()=>cur?.g.gain.value??0};
+})();
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?(hum.pause(),ac.suspend()):(hum.play().catch(()=>{}),ac.resume().catch(()=>{}))});
+// music: [file, where the loop starts, where it ends (seconds)]
+const MUSIC={map:['media/map-music.mp3',0,0,{vol:.45,resume:true}],home:['media/home-music.mp3',0,65.6],drive:['media/drive-music.mp3',18.95,136.47],mall:['media/mall-music.mp3'],song:['media/birthday-song.mp3']};
+/* car-horn.mp3 (CC0): "car-horn" by krissyeliot, freesound.org/s/125520 */
+/* window-clean.mp3 (CC BY 4.0, cut and joined): "Window cleaning · glass" by 16H_Panska_Vancura_Daniel, freesound.org/s/498423, and "glass, squeak" by peqdavid5, freesound.org/s/580553 */
+// short sounds of the home game; each call returns a function that stops the sound early
+const sfx=(n,o)=>audio.sfx(`media/sfx/${n}.mp3`,o),DOING={study:'study-typing',candles:'candles-match',cook:'cook-boiling',windows:'window-clean',phone:'ringtone'};
+let hush=()=>{},feet=0,low=0; // stops the chore's sound; stops the footsteps
+const quiet=()=>{hush();hush=()=>{};steps(0);if(low){low=0;audio.duck(false)}},steps=on=>{if(on&&!feet)feet=sfx('footsteps',{vol:.35,loop:true});else if(!on&&feet){feet();feet=0}};
+
+/* ---------- state ---------- */
+let done={},where='home',seen={},mode='map',raf=0;
+const save=()=>{try{localStorage.momGame=JSON.stringify({done,where,seen})}catch{}};
+window.claude?.hot?.snapshot?.(()=>({done,where}));
+const show=id=>{mode=id;unring();for(const s of['map','walk','home','mall','drive','puz','end'])$(s).hidden=s!==id;$('card').hidden=true;if(id!=='map'&&audio.now()===MUSIC.map[0])audio.stop()};
+function card({title,pic='',say='',text='',btn,go,back=true}){
+ $('card').firstElementChild.innerHTML=`${pic?`<div class="pic">${pic}</div>`:''}${say?`<p class="say">${say}</p>`:''}${title?`<h2>${title}</h2>`:''}${text}<button class="cta" id="go">${btn}</button>${back?'<button class="link" id="back">חזרה למפה</button>':''}`;
+ $('card').hidden=false;$('go').onclick=()=>{$('card').hidden=true;go()};if(back)$('back').onclick=toMap;
+}
+document.querySelectorAll('.quit').forEach(b=>{b.innerHTML=svg('0 0 24 24','<path d="M9 5l7 7-7 7" fill="none" stroke="#123640" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');b.onclick=e=>{e.stopPropagation();toMap()}});
+
+/* ---------- map ---------- */
+const SPOT={home:[33,45,'הבית',50,53.5],mall:[70,27,'הקניון',54,37],drive:[73,59,'הנסיעה',47,68.5],end:[45.5,84,'החגיגה',64,87]};
+function toMap(from){audio.stop();quiet();
+ const fly=SPOT[from]?from:0;
+ cancelAnimationFrame(raf);show('map');audio.play(...MUSIC.map);const n=['home','mall','drive'].filter(k=>done[k]).length;save();
+ $('mapNote').textContent=n>2?(done.end?'כל התחנות הושלמו!':'הפאזל מוכן, אפשר לחגוג!'):n?'יופי! לאן ממשיכים?':'לוחצים על מקום במפה ונכנסים';
+ $('places').innerHTML=Object.entries(SPOT).map(([k,[x,y,t]])=>`<button class="place" data-k="${k}" style="left:${x}%;top:${y}%">${k==='end'?`<img class="mcake${n>2?' wob':''}" src="img/cake.webp" alt="">${n>2&&!done.end?'<span class="party"'+(fly?' hidden':'')+'>בואי לחגוג 🎉</span>':''}`:''}<span class="tag${done[k]?' done':''}">${t}${done[k]?' ✓':''}</span></button>`).join('');
+ $('walker').innerHTML='<div class="mrun"></div>';const mv=k=>{$('walker').style.left=SPOT[k][3]+'%';$('walker').style.top=SPOT[k][4]+'%'};mv(where);
+ let busy=false;$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(busy)return;const k=b.dataset.k;
+  if(k==='end'&&n<3){busy=true;tone(520);return puzzleLook()}
+  busy=true;tone(520);if(k==='drive')audio.play(...MUSIC.drive); // from the tap on, also while she walks to the car
+  const far=k!==where;where=k;mv(k);$('walker').classList.add('run');
+  setTimeout(()=>{$('walker').classList.remove('run');if(mode==='map')({home:entrance,mall:mallIntro,drive:driveIntro,end:puzzlePlay})[k]()},far?950:150)});
+ if(fly)flyPieces(fly);
+ // back to the first day: only after she says yes
+ $('anew').hidden=!Object.keys(done).length;$('anew').onclick=()=>card({title:'להתחיל משחק חדש?',text:'<p>התחנות וחלקי הפאזל יתאפסו</p>',btn:'כן, מתחילים מחדש',go(){done={};where='home';toMap()}});
+}
+
+/* ---------- home: pictures ---------- */
+/* name: [width, height, x of the feet] of each cut-out picture of mom */
+const SPR={side0:[252,470,111],front0:[176,471,90],back0:[175,471,89],side1:[258,465,116],front1:[163,470,67],back1:[172,467,96],call:[179,493,77],cook:[194,496,75],candles:[156,494,78],windows:[240,492,84],phone:[197,499,98],lie0:[592,297,295],lie1:[553,297,276],lie2:[595,307,297],lie3:[593,294,296],bless0:[233,609,102],bless1:[212,607,104],stir0:[250,605,88],stir1:[279,605,89]};
+const IM={};for(const n of[...Object.keys(SPR),'house','rail','entrance','run','mallbg','m-jump','i-lap'])(IM[n]=new Image).src=`img/${n}.webp`;
+const ready=(...ns)=>Promise.all(ns.map(n=>IM[n].decode().catch(()=>{})));
+const G=1086,GH=1448,cv=$('house'),cx=cv.getContext('2d'),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* draws one picture with the feet at x,y and a body height of h */
+function sprite(c,n,x,y,h,flip,rot=0){const[w,H,a]=SPR[n],lie=n.startsWith('lie'),k=lie?h*.9/592:h/(/^(bless|stir)/.test(n)?602:485);
+ c.fillStyle='#5a3a2226';c.beginPath();c.ellipse(x,y-2,lie?h*.42:h*.17,h*.045,0,0,7);c.fill();
+ c.save();c.translate(x,y);if(flip)c.scale(-1,1);c.rotate(rot);c.drawImage(IM[n],-a*k,-H*k,w*k,H*k);c.restore()}
+const stepFrame=(dx,dy,d)=>{const f=Math.floor(d)%2;return Math.abs(dx)>Math.abs(dy)*.8?['side'+f,dx<0]:dy>0?['front'+f,false]:['back0',!!f]};
+
+/* ---------- home: the path to the house ---------- */
+let wk;
+async function entrance(){
+ if(still())return homeIntro();
+ show('walk');wk=0;const c=$('path'),g=c.getContext('2d');
+ await ready('entrance','back0','side0','side1');if(mode!=='walk')return;
+ $('skip').hidden=false;$('skip').onclick=homeIntro;
+ hush=sfx('entrance-walk');
+ let last=performance.now();cancelAnimationFrame(raf);
+ const f=now=>{wk+=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+  const W=c.width=c.clientWidth*Math.min(devicePixelRatio,2),H=c.height=c.clientHeight*Math.min(devicePixelRatio,2),p=Math.min(1,wk/3.7),z=1+.3*p,k=Math.max(W/G,H/GH);
+  g.setTransform(k*z,0,0,k*z,W/2-(543+90*p)*k*z,H/2-(724-60*p)*k*z);g.drawImage(IM.entrance,0,0);
+  // walking away from the camera: the distance grows evenly, so the size shrinks as 1/distance
+  const far=1/(1/650*(1-p)+1/205*p),y=600+far,x=500+215*p**1.6+(p>.88?(p-.88)*500:0);
+  const s=stepFrame(p>.88?1:0,-1.2*(p<=.88),wk/.2);g.globalAlpha=Math.min(1,(1-p)*18);sprite(g,s[0],x,y-Math.abs(Math.sin(wk/.2*Math.PI))*far*.012,far*1.3,s[1]);g.globalAlpha=1;
+  g.setTransform(1,0,0,1,0,0);if(p>.9){g.fillStyle=`rgba(255,246,232,${(p-.9)*10})`;g.fillRect(0,0,W,H)}
+  if(mode==='walk')p<1?raf=requestAnimationFrame(f):homeIntro()};
+ raf=requestAnimationFrame(f)}
+
+/* ---------- home: the tasks ---------- */
+/* at: where the icon shows. go: where mom stands. */
+const TASK={
+ cook:{n:'מבשלת במטבח',at:[690,130],go:'K',sec:2.7},
+ candles:{n:'מדליקה נרות שבת',at:[200,640],go:'C',sec:3.3,flip:1},
+ windows:{n:'מנקה את החלון',at:[985,470],go:'W',sec:2.7},
+ study:{n:'מסכמת ללימודים',at:[195,480],go:'S0',sec:3.6},
+ stretch:{n:'עושה מתיחות',at:[480,1230],go:'G',sec:3},
+ phone:{n:'טלפון מהעבודה',at:[800,1090],go:'P',sec:2.6}};
+const NODE={K:[654,303],R:[510,482],C0:[480,760],O:[520,900],W:[925,752],C:[325,890],P:[660,1180],G:[480,1290],S0:[400,405],S1:[215,412],S2:[165,582]};
+const EDGE=['K R','R S0','S0 K','R C0','C0 O','C0 W','C0 C','O C','O P','O G','G P','S0 S1','S1 S2'].map(e=>e.split(' '));
+function route(a,b){const D={[a]:0},from={},left=new Set(Object.keys(NODE));
+ while(left.size){const n=[...left].reduce((m,k)=>(D[k]??1e9)<(D[m]??1e9)?k:m);left.delete(n);if(n===b)break;
+  for(const e of EDGE)if(e.includes(n)){const o=e[0]===n?e[1]:e[0],d=D[n]+Math.hypot(NODE[o][0]-NODE[n][0],NODE[o][1]-NODE[n][1]);if(d<(D[o]??1e9)){D[o]=d;from[o]=n}}}
+ const r=[b];while(r[0]!==a)r.unshift(from[r[0]]);return r}
+const tall=y=>172+(y-270)*.18,CALLS=['עופר...','עופר בוא לעזור...'];
+const GOAL=10;let H={};
+const dots=()=>{$('hScore').textContent=`${H.ok} מתוך ${GOAL} משימות`;$('hHeart').textContent='♥'.repeat(H.hearts)+'♡'.repeat(3-H.hearts)};
+const say=t=>{$('say').textContent=t||'';$('say').hidden=!t};
+/* every round has a new order: all six chores, and four that come back. Calling Ofer is not a chore: it interrupts. */
+function plan(){const all=['cook','candles','windows','study','stretch','phone'],q=shuffle([...all,...shuffle(all).slice(0,4)]);
+ for(let i=1;i<q.length;i++)if(q[i]===q[i-1]){const j=q.findIndex((k,x)=>k!==q[i]&&q[x-1]!==q[i]&&q[x+1]!==q[i]&&k!==q[i-1]&&k!==q[i+1]);if(j>=0)[q[i],q[j]]=[q[j],q[i]]}
+ return q}
+async function homeIntro(){show('home');quiet();$('asks').innerHTML='';
+ H={st:'enter',t:0,at:'O',x:760,y:990,q:plan(),on:[],line:[],next:.3,yell:rnd(3)+1,picked:0,call:0,ok:0,hearts:3,cam:[543,724,1],lit:0,clean:0,legs:0,dx:-1,dy:0};dots();say('');$('hint').textContent='';
+ await ready('house','rail',...Object.keys(SPR));if(mode!=='home')return;
+ walkTo([[520,900]],()=>{H.st='hello';audio.play(...MUSIC.home);say('יש לי מלא דברים לעשות!!');tone(440,.18,.06);tone(560,.3,.06,.15);
+  $('hint').textContent='לוחצים על השעונים שקופצים, גם על כמה ביחד';$('begin').hidden=false;$('begin').focus({preventScroll:true})});
+ loop()}
+$('begin').onclick=()=>{$('begin').hidden=true;say('');$('hint').textContent='';H.st='wait'};
+function walkTo(pts,then,slow){H.path=pts.map(p=>[...p]);let d=0,x=H.x,y=H.y;for(const p of pts){d+=Math.hypot(p[0]-x,p[1]-y);[x,y]=p}H.sp=slow?Math.max(330,d/2.2):Math.max(620,d/1.1);H.left=H.trip=Math.max(1,d);H.then=0;if(!pts.length)then?.();else H.then=then}
+/* a new clock. The player can tap several; mom does them in the order of the taps. */
+function pop(k){const T=TASK[k],e=document.createElement('button'),i={k,e,t:13};e.className='ask';e.innerHTML=`<img src="img/k-${k}.webp" alt="">`;e.setAttribute('aria-label',T.n);
+ e.onclick=()=>{if(i.on||H.st==='end')return;i.on=1;H.picked++;H.line.push(i);tone(660,.12,.07);tone(880,.16,.07,.08);marks()};
+ H.on.push(i);$('asks').append(e);sfx('task-new',{vol:.6})}
+const marks=()=>H.line.forEach((i,n)=>{i.e.classList.add('on');i.e.classList.remove('hurry');i.e.querySelector('b')?.remove();i.e.insertAdjacentHTML('beforeend',`<b>${n+1}</b>`)});
+const drop=i=>{i.e.remove();H.on=H.on.filter(o=>o!==i);H.line=H.line.filter(o=>o!==i)};
+function start(i){const T=TASK[H.k=i.k];H.cur=i;i.p0=i.t/13;H.st='go';$('hint').textContent=T.n;
+ walkTo(route(H.at,T.go).slice(1).map(n=>NODE[n]),()=>{drop(i);marks();H.cur=0;H.at=T.go;H.st='do';H.t=T.sec;H.a=0;
+  if(DOING[H.k]){hush=sfx(DOING[H.k],H.k==='phone'?{vol:.7}:undefined);low=1;audio.duck(true)}
+  if(H.k==='study')walkTo([NODE.S1,NODE.S2],0)},1)}
+function shout(){say(CALLS[H.call=1-H.call]);tone(440,.25,.08);tone(330,.45,.08,.25)}
+function finish(){quiet();H.st='wait';H.ok++;say('');$('hint').textContent='';dots();sfx('task-done');if(H.ok>=GOAL){H.st='end';setTimeout(homeEnd,500)}}
+function stepHome(d){
+ const busy=H.st==='go'||H.st==='do'||H.st==='back',free=H.on.some(i=>!i.on),z=H.st==='do'?(free?1.12:1.7):1;
+ const cam=z>1?[H.x,H.y-tall(H.y)*.5,z]:[543,724,1],e=1-Math.exp(-4*d);H.cam=H.cam.map((v,i)=>v+(cam[i]-v)*e);
+ if(H.st==='end')return;
+ // out of the blue she stops wherever she is and calls Ofer; all the clocks wait for her
+ if(H.yelling>0){H.yelling-=d;H.a+=d;if(H.yelling<=0){H.yelling=0;say('');H.yell=7+rnd(9)}return}
+ if(H.picked>=3&&(busy||H.st==='wait')){H.yell-=d;const up=H.k==='study'&&H.st!=='wait';if(H.yell<=0&&!up&&H.st!=='do'){H.yelling=1.7;H.a=0;shout();return}}
+ if(H.path?.length){let m=H.sp*d;H.left-=m;H.legs+=d/.19;while(m>0&&H.path.length){const[x,y]=H.path[0],L=Math.hypot(x-H.x,y-H.y);if(L>1){H.dx=x-H.x;H.dy=y-H.y}if(L<=m){H.x=x;H.y=y;m-=L;H.path.shift()}else{H.x+=(x-H.x)/L*m;H.y+=(y-H.y)/L*m;m=0}}
+  if(!H.path.length&&H.then){const t=H.then;H.then=0;t()}}
+ if(!busy&&H.st!=='wait')return;
+ if((H.next-=d)<=0){const i=H.q.findIndex(k=>!H.on.some(o=>o.k===k)&&!(k===H.k&&H.st!=='wait'));if(i>=0&&H.on.length<3)pop(H.q.splice(i,1)[0]);H.next=H.on.length<2?.7:2.6+rnd(2)}
+ for(const i of[...H.on]){
+  if(i===H.cur)i.e.style.setProperty('--p',i.p0*Math.max(0,H.left/H.trip));
+  else{if(!i.on)i.t-=d;i.e.style.setProperty('--p',Math.max(0,i.t/13));i.e.classList.toggle('hurry',!i.on&&i.t<3.5);
+   if(i.t<=0){drop(i);H.hearts--;dots();sfx('task-missed');H.q.splice(Math.floor(rnd(H.q.length+1)),0,i.k);$('hint').textContent='פספסנו: '+TASK[i.k].n;if(!H.hearts){H.st='end';setTimeout(homeEnd,500);return}}}}
+ if(H.st==='wait'&&H.line.length)start(H.line[0]);
+ else if(H.st==='do'){H.a+=d;H.t-=d;if(H.k==='candles'&&H.a>1)H.lit=1;if(H.k==='windows')H.clean=Math.min(1,H.a/2.3);
+  if(H.t<=0){if(H.k==='study'){H.st='back';walkTo([NODE.S1,NODE.S0],finish)}else finish()}}
+ if(H.k==='windows'&&H.st==='wait')H.clean=0}
+function puff(x,y,r,a){cx.fillStyle=`rgba(255,255,255,${a})`;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+function star(x,y,r){cx.fillStyle='#fff';cx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.25:r;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}cx.fill()}
+function drawHome(){
+ const k=cv.width/G,z=H.cam[2],hw=G/2/z,hh=GH/2/z,mx=Math.max(hw,Math.min(G-hw,H.cam[0])),my=Math.max(hh,Math.min(GH-hh,H.cam[1])),now=performance.now()/1000;
+ cx.setTransform(k*z,0,0,k*z,-(mx-hw)*k*z,-(my-hh)*k*z);cx.drawImage(IM.house,0,0,G,GH);
+ if(H.lit)for(const[x,y]of[[178,664],[196,652]]){const r=46+4*Math.sin(now*9+x),g=cx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'#ffd977dd');g.addColorStop(1,'#ffb84700');cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2);cx.fillStyle='#fff6d0';cx.beginPath();cx.ellipse(x,y-2,3.4,8+Math.sin(now*11+x),0,0,7);cx.fill()}
+ const doing=H.st==='do',h=tall(H.y),yell=H.yelling>0;
+ if(doing&&H.k==='windows'){[[1010,560,13],[1030,590,17],[1004,612,12],[1028,640,14],[1012,585,10]].forEach(([x,y,r],i)=>{const a=1-H.clean*1.6+i*.12;if(a>0)puff(x,y,r,Math.min(.85,a))});if(H.a>1.3)[[1012,560],[1034,622],[1008,650]].forEach(([x,y],i)=>star(x,y,15*Math.abs(Math.sin(H.a*4+i*2))))}
+ const moving=H.path?.length,stairs=H.k==='study'&&(H.st==='do'||H.st==='back'),T=TASK[H.k];
+ if(stairs&&!moving&&doing){cx.globalAlpha=Math.max(0,1-(H.gone=(H.gone||0)+.09))}else H.gone=0;
+ if(yell)sprite(cx,'call',H.x,H.y,h,0,Math.sin(H.a*7)*.014);
+ else if(moving){const s=stepFrame(H.dx,H.dy,H.legs);sprite(cx,s[0],H.x,H.y-Math.abs(Math.sin(H.legs*Math.PI))*h*.018,h,s[1])}
+ else if(doing&&H.k==='stretch')sprite(cx,'lie'+Math.min(3,Math.floor(H.a/.78)),H.x,H.y+6,h);
+ else if(doing&&H.k!=='study'){const s=Math.sin(H.a*6),n={cook:'stir'+Math.floor(H.a*3.2)%2,candles:H.a<1.1?'candles':H.a<2.7?'bless0':'bless1'}[H.k]||H.k;sprite(cx,n,H.x+(H.k==='windows'?s*9:0),H.y,h,T.flip,H.k==='cook'?0:s*.012)}
+ else sprite(cx,stairs?'front0':H.st==='hello'?'call':'front0',H.x,H.y,h);
+ cx.globalAlpha=1;if(stairs)cx.drawImage(IM.rail,120,336);
+ if(doing&&H.k==='cook')for(let i=0;i<4;i++){const p=(H.a*.8+i/4)%1;puff(714+Math.sin(p*6+i)*6,186-p*60,5+p*11,.55*(1-p))}
+ if(yell||doing&&H.k==='phone'){cx.strokeStyle='#ff5d5d';cx.lineWidth=5;cx.lineCap='round';for(let i=0;i<3;i++){const p=(H.a*1.4+i/3)%1;cx.globalAlpha=1-p;cx.beginPath();yell?cx.arc(H.x+h*.08,H.y-h*.84,h*(.2+p*.22),-.6,.5):cx.arc(H.x-h*.12,H.y-h*.84,h*(.08+p*.16),2.5,3.8);cx.stroke()}cx.globalAlpha=1}
+ if(stairs&&doing&&!moving){const p=Math.min(1,H.a*1.6),q=1-(1-p)**3,w=250*q,m=IM['i-lap'],h=w*(m.naturalHeight/m.naturalWidth||.8);cx.save();cx.translate(250,430+Math.abs(Math.sin(H.a*13))*-3);cx.drawImage(m,-w/2,-h/2,w,h);
+  cx.restore()}
+ // what the player sees of the house, in pixels of the box: the sides may be cut, the bar is above and the hint below
+ const B=$('box'),W=cv.clientWidth,X0=Math.max(0,-B.offsetLeft),X1=W-X0,Y0=Math.max(0,58-B.offsetTop),Y1=Math.min(B.clientHeight,$('home').clientHeight-62-B.offsetTop);
+ if(!$('say').hidden){const s=$('say'),q=W/G*z,x=(H.x-mx+hw)*q,y=(H.y-h*1.06-my+hh)*q,w=s.offsetWidth/2+6;s.style.transform=`translate(${Math.max(X0+w,Math.min(X1-w,x))-w+6}px,${Math.max(Y0+4,y-s.offsetHeight)}px)`}
+ for(const i of H.on){const[x,y]=TASK[i.k].at,q=W/G*z;i.e.style.left=Math.max(X0+36,Math.min(X1-36,(x-mx+hw)*q))+'px';i.e.style.top=Math.max(Y0+36,Math.min(Y1-34,(y-my+hh)*q))+'px'}}
+function loop(){let last=performance.now();cancelAnimationFrame(raf);const f=now=>{if(mode!=='home')return;const d=Math.max(0,Math.min(.1,(now-last)/1000)),w=Math.round(Math.min(1400,cv.clientWidth*Math.min(devicePixelRatio,3)));last=now;if(cv.width!==w){cv.width=w;cv.height=w*GH/G}if($('card').hidden)stepHome(d);steps(!!H.path?.length&&!H.yelling&&$('card').hidden&&H.st!=='end');drawHome();raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+const shot=n=>`<svg viewBox="0 0 ${SPR[n][0]} ${SPR[n][1]}"><image href="img/${n}.webp" width="${SPR[n][0]}" height="${SPR[n][1]}"/></svg>`;
+function homeEnd(){if(mode!=='home')return;quiet();audio.stop();const ok=H.ok>=GOAL;$('asks').innerHTML='';if(ok){won('home');hush=sfx('home-win')}else bad();
+ card({title:ok?'הבית מתקתק!':'נגמרו הלבבות',pic:shot(ok?'call':'lie3'),text:`<p>${ok?'כל עשר המשימות בוצעו.':`הספקת ${H.ok} מתוך ${GOAL} משימות.`}</p>`,btn:ok?'ממשיכים':'עוד פעם',go:ok?prize:homeIntro,back:!ok})}
+
+/* ---------- mall: jump and collect ---------- */
+const NEED=['coffee','bag','under','pj'];
+let cnt,hearts,items,mt,spawn,lift,vy,run,lastKind,scroll,nth,deck;
+$('runner').innerHTML='<div class="mrun"></div>';
+function meters(k,cls){$('heart').textContent='♥'.repeat(hearts)+'♡'.repeat(3-hearts);$('meters').innerHTML=[...NEED,'caps'].map(i=>`<div class="meter${i!=='caps'&&cnt[i]>=IT[i].max?' full':''}${i===k?' '+cls:''}">${itemSvg(i)}${cnt[i]}${IT[i].max?'/'+IT[i].max:''}</div>`).join('')}
+function reset(){cnt={coffee:0,bag:0,under:0,pj:0,caps:0};hearts=3;items=[];mt=0;spawn=.5;lift=0;vy=0;run=false;scroll=0;lastKind='';nth=0;deck=shuffle(['mango','zara','opt']);deck.splice(2,0,'student');$('items').innerHTML='';meters()}
+function mallIntro(){show('mall');audio.play(...MUSIC.mall);reset();place();card({title:'קניון עיר ימים',pic:`<svg viewBox="0 0 330 100">${NEED.map((k,i)=>`<g transform="translate(${i*84} 4) scale(.76)">${IT[k].s}</g>`).join('')}</svg>`,
+ text:`<ul><li><b>אוספים:</b> קפה 1, תיקים 2,<br>תחתונים 3, פיג׳מות 2</li><li><b>בונוס:</b> קפסולות, כמה שרוצים</li><li><b>קופצים</b> מעל מה שכבר מלא, מעל החנויות<br>ומעל התלמידה עם העגלה</li></ul><p>לוחצים על המסך וקופצים.</p>`,btn:'מתחילים',go:()=>{reset();resume()}})}
+/* one thing at a time: two items, then something to jump over. What is already full keeps coming back as a temptation. */
+function choose(){
+ const on=k=>items.some(i=>i.k===k&&!i.off),open=NEED.filter(k=>cnt[k]<IT[k].max&&!on(k)&&k!==lastKind),full=NEED.filter(k=>cnt[k]>=IT[k].max&&k!==lastKind);
+ let k;
+ if(nth%3===2){if(!deck.length)deck=shuffle(['mango','zara','opt','student']);k=deck.pop()}
+ else if(full.length&&!full.includes(lastKind)&&Math.random()<.4)k=pick(full);
+ else k=!open.length||nth%7===6?'caps':pick(open);
+ nth++;return lastKind=k}
+const place=()=>{const S=$('stage'),W=S.clientWidth;$('runner').style.transform=`translate(${W*.015}px,${-lift}px)`;const tile=S.clientHeight*1500/1024;$('shops').style.width=W+tile+'px';$('shops').style.transform=`translateX(${-(scroll%tile)}px)`;return W};
+function resume(){run=true;$('runner').classList.add('run');let last=performance.now();cancelAnimationFrame(raf);const f=now=>{const d=Math.min(.04,(now-last)/1000);last=now;step(d);if(run)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+const halt=()=>{run=false;cancelAnimationFrame(raf);$('runner').classList.remove('run')};
+function step(d){
+ const S=$('stage'),W=S.clientWidth,u=W/400,v=W*(.42+Math.min(.05,mt*.001));mt+=d;scroll+=v*d;spawn-=d;
+ if(lift>0||vy>0){vy-=900*u*d;lift=Math.max(0,lift+vy*d);if(!lift){vy=0;$('runner').classList.remove('air')}}
+ if(spawn<=0){const k=choose(),e=document.createElement('div'),w=IT[k].w*1.2*u;e.className='item';e.style.width=e.style.height=w+'px';e.innerHTML=itemSvg(k)+(k==='student'?'<b class="hey">תמר?!</b>':'');$('items').append(e);items.push({k,e,x:W+10,w});spawn=k==='student'?2.9:2.25}
+ place();const mx=W*.08+W*.165;
+ for(const i of items){i.x-=v*d;i.e.style.transform=`translateX(${i.x}px)`;
+  if(!i.off&&Math.abs(i.x+i.w/2-mx)<i.w*.22+8*u&&lift<i.w*.38){i.off=1;i.e.remove();if(touch(i.k))return}
+  else if(i.x<-i.w){i.off=1;i.e.remove()}}
+ items=items.filter(i=>!i.off)}
+function jump(){if(!run||lift>0)return;vy=600*$('stage').clientWidth/400;lift=.1;$('runner').classList.add('air');tone(330,.22,.07,0,760)}
+$('mall').onpointerdown=e=>{if(!e.target.closest('button'))jump()};
+addEventListener('keydown',e=>{if(mode==='mall'&&run&&['Space','ArrowUp'].includes(e.code)){e.preventDefault();if(!e.repeat)jump()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run){halt();card({title:'הפסקה קצרה',btn:'ממשיכים',go:resume})}});
+const scene=s=>svg('0 0 300 200',s),MP=(n,x,h=190)=>`<image href="img/m-${n}.webp" x="${x-h/2}" y="${198-h}" width="${h}" height="${h}" preserveAspectRatio="xMidYMax"/>`;
+const IM2=(k,x,w)=>`<g transform="translate(${x-w/2} ${198-w}) scale(${w/100})">${IT[k].s}</g>`;
+const store=k=>scene(IM2(k,95,165)+`<g class="wob">${MP('shrug',232)}</g>`);
+const MSG={
+ coffee:{say:'אני לא יכולה לשתות קפה אחרי השעה 17:00, אני לא אשן',pic:()=>scene(`<g class="wob">${MP('nocoffee',110)}</g><circle cx="235" cy="70" r="38" fill="#fff" stroke="#123640" stroke-width="6"/><path d="M235 70V42M235 70L245 88" stroke="#123640" stroke-width="6" stroke-linecap="round"/>`)},
+ mango:{say:'סתם נכנסתי, נורא יקר',pic:()=>store('mango')},
+ zara:{say:'סתם נכנסתי, אין פה כלום',pic:()=>store('zara')},
+ student:{say:'יואו תמר את מזהה אותי? הייתי תלמידה שלך',title:'אמא לא יודעת איך קוראים לה...',end:1,pic:()=>scene(`<g class="wob">${IM2('student',215,175)}</g>${MP('who',75)}<g class="wob">${T('?',28,50,46,'#ff5d5d')}${T('?',122,42,34,'#1b9aaa')}</g>`)},
+ opt:{say:'נעשה פייס־טיים למיקה נראה אם היא תאהב',title:'המשחק נגמר, אמא נשארה למדוד',end:1,pic:()=>scene(IM2('opt',80,170)+`<g class="wob">${MP('facetime',205)}</g>`)}};
+function message(k,lost){const m=MSG[k];halt();m.end||lost?bad():tone(500,.3,.07,0,380);
+ card({pic:m.pic(),say:m.say,title:lost?'נגמרו הלבבות':m.title,btn:m.end||lost?'מתחילים מחדש':'ממשיכים בקניון',go:()=>{if(m.end||lost)reset();resume()},back:!!(m.end||lost)});return true}
+function touch(k){
+ if(k==='caps'){cnt.caps++;good();meters(k,'');return}
+ if(NEED.includes(k)){
+  if(cnt[k]<IT[k].max){cnt[k]++;good();meters(k,'');if(NEED.every(n=>cnt[n]>=IT[n].max)){halt();won('mall');win();card({title:'הקניות הושלמו!',pic:scene(MP('winner',150,196)),text:`<p>${cnt.caps?`ועוד ${cnt.caps===1?'קפסולה אחת':cnt.caps+' קפסולות'} על הדרך.`:'הכול בתיק.'}</p>`,btn:'ממשיכים',go:prize,back:false});return true}return}
+  hearts--;meters(k,'bad');const lost=hearts<1;
+  if(k==='coffee')return message(k,lost);bad();
+  if(lost){halt();card({title:'נגמרו הלבבות',pic:scene(MP('shrug',150,196)),text:'<p>קופצים מעל מה שכבר מלא.</p>',btn:'מתחילים מחדש',go:()=>{reset();resume()}});return true}return}
+ return message(k)}
+
+/* ---------- drive: road 553, from Bnei Dror to Netanya and on to Ramat Gan ---------- */
+/* w: width in metres on the road. h: height of the picture divided by its width. */
+/* every place she can stop at, in the order of the map, from Bnei Dror south to Tel Aviv.
+   mom: her pose. pic: what she gets. who: height in cm of the person waiting there. town: road sign. talk: [text, is it a call].
+   voice: a recording, which plays by itself when she sets out towards this stop. */
+const POOL=[
+ {k:'sandwich',n:'קניון דרורים',go:'סנדוויץ׳ עם עופר',b:'s-mall',sign:'קניון דרורים',say:'בוא נקנה גם מאפה ב־Babka',end:'סנדוויץ׳ עם עופר!',mom:'wave',pic:'i-sandwich',man:'p-dad',half:'q-dad',who:194,town:['קניון דרורים',''],talk:['עופר: תמר, בואי לדרורים לאכול סנדוויץ׳',0,'dad'],voice:1},
+ {k:'pilates',n:'פילאטיס',go:'שיעור פילאטיס',b:'s-pilates',sign:'פילאטיס',say:'שעה של פילאטיס, ואני אדם חדש',end:'איזה אימון!',mom:'wave',pic:'i-mat',talk:['תזכורת: היום יש פילאטיס']},
+ {k:'meat',n:'A-meat קדימה',go:'לאסוף את הבשר',b:'s-meat',sign:'A-meat',say:'באתי לאסוף את הבשר לשבת',end:'הבשר באוטו!',mom:'wave',pic:'i-meat',town:['קדימה',''],talk:['A-meat: ההזמנה שלך מוכנה',1]},
+ {k:'straw',n:'מוכר התותים',go:'קופסת תותים',b:'s-straw',sign:'תותים',say:'איזה תותים! תן לי קופסה',end:'יש תותים!',mom:'straw',pic:'i-straw',talk:['עופר: לא לשכוח תותים']},
+ {k:'food',n:'קייטרינג',go:'האוכל לשבת',b:'s-food',sign:'קייטרינג',say:'באתי לקחת את ההזמנה של תמר',end:'האוכל באוטו!',mom:'wave',pic:'i-trays',talk:['קייטרינג: האוכל מוכן']},
+ {k:'ofek',n:'המספרה',go:'לאסוף את אופק',b:'s-barber',sign:'מספרה',say:'אופק! איזו תספורת יפה',end:'אופק באוטו!',mom:'wave',pic:'h-ofek',man:'p-ofek',who:183,talk:['אופק: אמא, את יכולה לבוא לקחת אותי מתספורת?',0,'ofek'],voice:1},
+ {k:'nails',n:'ציפורניים',go:'תור לציפורניים',b:'s-nails',sign:'ציפורניים',say:'איזה מזל שנזכרתי! לק ורוד בהיר, בבקשה',end:'לק ורוד בהיר, מושלם!',mom:'wave',pic:'i-nails',talk:['אמא: אוי, שכחתי מהתור לציפורניים!']},
+ {k:'coffee',n:'שרון קרקובר',go:'קפה אצל שרון',b:'s-sharon',sign:'',say:'שרון! באתי רק לקפה קטן',end:'היה כיף עם שרון!',mom:'wave',pic:'i-cup',talk:['שרון: הקפה מוכן, איפה את?',1]},
+ {k:'mika',n:'רכבת בית יהושע',go:'לאסוף את מיקה',b:'s-train',sign:'בית יהושע',say:'מיקה! בואי, כנסי לאוטו',end:'מיקה באוטו!',mom:'wave',pic:'h-mika',man:'p-mika',half:'q-mika',who:170,town:['בית יהושע','נתניה'],talk:['מיקה: אימוש, אני מגיעה עוד 20 דקות לבית יהושע',0,'mika'],voice:1},
+ {k:'edu',n:'משרד החינוך',go:'ישיבה בתל אביב',b:'s-edu',sign:'משרד החינוך',say:'שלום, אני תמר, באתי לישיבה',end:'הישיבה נגמרה!',mom:'wave',pic:'i-folder',town:['תל אביב',''],talk:['משרד החינוך: מחכים לך בישיבה',1]},
+ {k:'gal',n:'רמת גן',go:'לאסוף את גל',b:'s-gal',sign:'',say:'גלי כיף שאתה בא הביתה, הכנתי אוכל',end:'גל באוטו!',mom:'wave',pic:'h-gal',man:'p-gal',half:'q-gal',swap:1,who:173,town:['רמת גן',''],talk:['גל: אמא, תוכלי לבוא לאסוף אותי מרמת גן?',0,'gal'],voice:1}];
+const AT=[230,460,690,930,1180],LONG=1180,BAY=34; // where the five stops of a drive are, in metres
+let STOPS=[],TALK=[],SIGNS=[];
+/* a drive = five random stops in a random order: two or three of the family, the rest errands.
+   Places from the drives before it come last, so two drives in a row are not alike, even after the game was closed. */
+function planDrive(){
+ const some=(n,f)=>shuffle(POOL.filter(f)).sort((a,b)=>(seen[a.k]||0)-(seen[b.k]||0)).slice(0,n),kin=pick([2,3]);
+ const side=shuffle([1,1,-1,-1,pick([1,-1])]);
+ STOPS=shuffle([...some(kin,s=>s.who),...some(5-kin,s=>!s.who)]).map((s,i)=>({...s,at:AT[i],side:side[i]}));
+ for(const s of STOPS)seen[s.k]=(seen[s.k]||0)+1;save();
+ // the family calls as soon as she sets out towards them; the work call comes on the way to the first errand
+ const from=i=>i?STOPS[i-1].at:0,job=STOPS.findIndex(s=>!s.who);
+ TALK=[...STOPS.map((s,i)=>[s.voice?from(i)+16:s.at-150,...s.talk]),[from(job)+18,'שיחה מהעבודה',1]].sort((a,b)=>a[0]-b[0]);
+ SIGNS=[[20,'צומת בני דרור','כביש 553'],...STOPS.filter(s=>s.town).map(s=>[s.at-115,...s.town])]}
+let D={};
+const dr=$('roadCv'),dc=dr.getContext('2d');
+const DIMG=['c-back0','c-back1','c-back2','c-side0','c-side1','c-side2','d-walk0','d-walk1','d-mid','d-reach','r-sky','r-park','t-olive','t-orange','t-palm','t-bush','v-white','v-tractor','v-blue','v-red','v-van','s-sign',...new Set(POOL.flatMap(s=>s.man?[s.b,s.man]:[s.b]))];
+for(const n of DIMG)(IM[n]=new Image).src=`img/${n}.webp`;
+const pw=(n,h)=>IM[n].naturalWidth/IM[n].naturalHeight*h;
+function size(){const q=Math.min(devicePixelRatio,2),w=Math.round(dr.clientWidth*q),h=Math.round(dr.clientHeight*q);if(dr.width!==w||dr.height!==h){dr.width=w;dr.height=h}return[w,h]}
+
+/* mom walks to the car, opens the door, gets in and drives off */
+async function driveIntro(){
+ show('drive');$('drive').classList.add('intro');$('skip2').hidden=false;$('skip2').onclick=()=>{cancelAnimationFrame(raf);driveCard()};
+ if(still()){await ready('r-sky');return driveCard()}
+ await ready(...DIMG);if(mode!=='drive')return;
+ let t=0,last=performance.now(),snd=0;cancelAnimationFrame(raf);
+ const f=now=>{if(mode!=='drive')return;t+=Math.max(0,Math.min(.1,(now-last)/1000));last=now;const[W,H]=size(),g=dc,bg=IM['r-park'],k=Math.max(W/bg.naturalWidth,H/bg.naturalHeight);
+  g.setTransform(1,0,0,1,0,0);g.drawImage(bg,(W-bg.naturalWidth*k)/2,H-bg.naturalHeight*k,bg.naturalWidth*k,bg.naturalHeight*k);
+  const y=H*.8,cw=W*1.06,away=Math.max(0,t-5.3),cxx=W*.46-away*away*W*.75,n=t<2.6?'c-side0':t<4.1?'c-side1':'c-side2',ch=cw/pw(n,1),bob=t>4.6?Math.sin(t*50)*W*.0012:0;
+  g.fillStyle='#0003';g.beginPath();g.ellipse(cxx,y,cw*.5,W*.022,0,0,7);g.fill();
+  g.drawImage(IM[n],cxx-cw/2,y-ch+W*.012+bob,cw,ch);
+  // in front of the car: she arrives from the right, stops by the door, then slips into the seat
+  const mh=W*.4565,stop=W*.535;if(t<3.9){const p=Math.min(1,t/2.1),x=W*1.12+(stop-W*1.12)*p,m=p<1?['d-walk0','d-mid','d-walk1','d-mid'][Math.floor(t/.17)%4]:t<2.9?'d-reach':'d-walk0',in_=Math.max(0,Math.min(1,(t-3.1)/.7)),h=mh*(1-.16*in_);
+   g.save();g.globalAlpha=1-Math.max(0,in_-.55)/.45;g.translate(x-W*.02*in_,y+W*.035-W*.05*in_-(p<1?Math.abs(Math.cos(t/.34*Math.PI))*mh*.012:0));g.rotate(-.12*in_);g.drawImage(IM[m],-pw(m,h)/2,-h,pw(m,h),h);g.restore()}
+  const cue=[[2.6,()=>tone(180,.12,.09,0,120)],[4.1,()=>tone(110,.16,.13,0,60)],[4.7,()=>{tone(70,.7,.1,0,130);tone(140,.5,.05,.1,190)}]];while(snd<cue.length&&t>cue[snd][0])cue[snd++][1]();
+  t<6.4?raf=requestAnimationFrame(f):driveCard()};
+ raf=requestAnimationFrame(f)}
+function driveCard(){
+ if(mode!=='drive')return;$('drive').classList.remove('intro');$('skip2').hidden=true;audio.play(...MUSIC.drive);driveReset();drawRoad();
+ card({title:'יוצאים לסיבוב!',pic:`<img src="img/c-side2.webp" alt="" style="width:100%;height:100%;object-fit:contain">`,text:'<ul><li><b>ההגה:</b> גוררים ימינה ושמאלה</li><li><b>הגז:</b> לבד, בקצב נעים</li><li><b>לעצור:</b> זזים למפרץ הכחול, בימין<br>או בשמאל, ולוחצים על הבלם</li></ul>',btn:'יוצאים לדרך',go:driveGo})}
+function driveReset(){planDrive();D={z:0,x:-.45,v:0,a:0,hold:0,brake:0,i:0,cars:[],next:12,talk:0,sign:0,shake:0,t:0,got:[],bay:STOPS[0].at,slow:0};
+ $('pop').hidden=true;$('tip').hidden=true;$('brake').className='pad';nav();
+ $('track').innerHTML='<i></i>'+STOPS.map((s,i)=>`<span style="left:${s.at/LONG*100}%"><img src="img/${s.pic}.webp" alt=""></span>`).join('')+'<em></em>';track()}
+function nav(note){const s=STOPS[D.i];if(!s)return;const m=Math.max(0,Math.round((D.bay-D.z)/10)*10);$('navT').textContent=note||`${s.n}: ${s.go}`;$('navM').textContent=`${m*10>=1000?(m/100).toFixed(1)+' ק״מ':m*10+' מ׳'}`}
+function track(){const p=Math.min(D.z,STOPS[D.i]?.at??LONG)/LONG*100;$('track').querySelector('i').style.width=p+'%';$('track').querySelector('em').style.left=p+'%';$('track').querySelectorAll('span').forEach((e,i)=>e.className=i<D.i?'ok':i===D.i?'next':'')}
+function driveGo(){audio.play(...MUSIC.drive);let last=performance.now();D.on=1;cancelAnimationFrame(raf);
+ const f=now=>{if(mode!=='drive'||!D.on)return;const d=Math.max(0,Math.min(.05,(now-last)/1000));last=now;stepDrive(d);drawRoad();if(D.on)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+const bend=z=>Math.sin(z/95)*.9+Math.sin(z/47+1)*.5;
+function stepDrive(d){
+ D.t+=d;const s=STOPS[D.i],left=D.bay-D.z,inBay=Math.abs(left)<BAY/2+4&&D.x*s.side>.92;
+ // steering: the wheel springs back by itself when let go
+ if(!D.hold)D.a+=((D.key||0)*70-D.a)*Math.min(1,d*6);
+ const w=$('wheel').firstElementChild;w.style.transform=`rotate(${D.a}deg)`;
+ const wide=x=>Math.sign(x)===s.side&&Math.abs(left)<BAY/2+18?1.95:1.2,off=Math.abs(D.x)>wide(D.x),top=off?7:D.slow>0?6:18;D.slow-=d;
+ D.v+=D.brake?-Math.min(D.v,14*d):Math.max(-14*d,Math.min(6*d,top-D.v));
+ D.x+=(D.a/70)*1.15*d*Math.min(1,D.v/7)-bend(D.z)*.055*d*D.v/13;D.x=Math.max(-2.1,Math.min(2.1,D.x));
+ D.z+=D.v*d;D.shake=Math.max(0,D.shake-d*3);
+ // up to five cars around, far enough from each other to pass between them
+ if(D.z>D.next&&D.cars.length<5&&Math.abs(left)>80){const z=D.z+125,free=!D.cars.some(c=>Math.abs(c.z-z)<27);if(free)D.cars.push({z,x:pick([-.5,.5]),n:shuffle(['v-white','v-blue','v-red','v-van','v-tractor']).find(n=>!D.cars.some(c=>c.n===n)),v:9.5});D.next=D.z+(free?35+rnd(30):8)}
+ for(const c of D.cars){c.z+=c.v*d;c.x+=((c.to??c.x)-c.x)*Math.min(1,d*2.2);
+  if(c.z-D.z<5&&c.z-D.z>0&&Math.abs(c.x-D.x)<.52&&D.v>c.v){D.v=c.v*.5;D.slow=.9;D.shake=1;bad();tip('אופס, לאט לאט. אפשר לצפור!',2)}}
+ D.cars=D.cars.filter(c=>c.z>D.z-6&&c.z<D.z+190&&c.z<D.bay+BAY+200);
+ if(TALK[D.talk]&&D.z>TALK[D.talk][0]){ring(...TALK[D.talk]);D.talk++}
+ if(D.popT>0&&(D.popT-=d)<=0)$('pop').hidden=true;if($('pop').hidden)unring();
+ if(D.tipT>0&&(D.tipT-=d)<=0)$('tip').hidden=true;
+ const near=left<(s.side<0?135:110)&&left>-BAY/2;if(near&&!D.near)$('pop').hidden=true;D.near=near;$('brake').classList.toggle('glow',inBay&&!D.brake);
+ if(near&&!(D.tipT>0))$('tip').hidden=false,$('tip').textContent=inBay?'עכשיו בלם!':s.side>0?'זזים ימינה למפרץ הכחול':'זזים שמאלה למפרץ הכחול';else if(!near&&!(D.tipT>0))$('tip').hidden=true;
+ if(D.noteT>0)D.noteT-=d;else nav();track();
+ if(inBay&&D.v<.4)return arrive(s);
+ if(left<-BAY/2-8){D.bay=D.z+150;D.noteT=2.6;nav('מחשבים מסלול מחדש...');tone(500,.15,.07);tone(400,.2,.07,.16)}}
+function tip(t,s){$('tip').textContent=t;$('tip').hidden=false;D.tipT=s}
+const PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.500l3 4-2 2.500q2 4 6 6l2.500-2 4 3q-1 4-4.500 4Q4.500 19 3 8q0-3.500 4-4.500Z"/></svg>';
+/* voice: a recording of the caller. It plays at once, with a picture of the caller and the words. */
+const VOICE={dad:'dad-drorim',mika:'mika-beit-yehoshua',gal:'gal-ramat-gan',ofek:'ofek-haircut'};
+let unring=()=>{}; // stops the phone and lets the music come back
+function ring(at,t,call,voice){const p=$('pop');unring();if(voice){p.innerHTML=`<i class="face" style="background-image:url(img/h-${voice==='gal'?'gal-phone':voice}.webp)"></i><span>${t}</span>`;p.hidden=false;D.popT=6;tone(1100,.09,.04);return VOICE[voice]&&audio.voice(`media/${VOICE[voice]}.mp3`)}p.innerHTML=call?`<button style="background:#2fa866" aria-label="עונים">${PHONE}</button><span>${t}</span><button style="background:#ff5d5d" aria-label="דוחים"><span style="display:block;transform:rotate(135deg)">${PHONE}</span></button>`:`<span>${t}</span>`;p.hidden=false;D.popT=call?7:4;
+ if(call){const s=sfx('ringtone',{vol:.7});audio.duck(true);unring=()=>{unring=()=>{};s();audio.duck(false)}}else{tone(900,.1,.05);tone(1200,.12,.05,.1)}
+ const b=p.querySelectorAll('button'),end=x=>{unring();p.innerHTML=`<span>${x}</span>`;D.popT=2.6;tone(700,.12,.06)};
+ if(call){b[0].onclick=()=>end(!t.includes('עבודה')?'אמא: אני בדרך, עוד רגע!':'אמא: אני נוהגת, נדבר אחר כך');b[1].onclick=()=>end('אמא: לא עכשיו, אני בכביש')}}
+const signed=s=>{const w=IM[s.b].naturalWidth,h=IM[s.b].naturalHeight,b=BOARD[s.b];return `<svg class="b" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax" aria-hidden="true"><image href="img/${s.b}.webp" width="${w}" height="${h}"/>${b?`<text x="${w*b[0]}" y="${h*b[1]}" dominant-baseline="central" text-anchor="middle" font-weight="700" font-size="${Math.min(w*b[2]/(s.sign.length*.56),h*.13)}" fill="${b[3]}">${s.sign}</text>`:''}</svg>`};
+function arrive(s){unring();D.on=0;D.v=0;D.brake=0;D.hold=0;$('brake').className='pad';$('pop').hidden=true;$('tip').hidden=true;D.i++;D.z=s.at;D.cars=[];track();win();const last=D.i>=STOPS.length;
+ // a close picture: everyone stands on the same ground, at the right height next to each other, and is cut at the thighs.
+ // half: this person's picture (q-) ends at mid thigh, which is 64% of the height
+ const cm=x=>x*(s.who?150/s.who:.84),low=96-cm(s.who||159),man=(n,h,c)=>`<img src="img/${n}.webp" alt="" class="${c}" style="height:${cm(h)}%;bottom:${low}%">`;
+ const pic=`<div class="stopPic${s.swap?' sw':''}">${signed(s)}${!s.man?'':s.half?`<img src="img/${s.half}.webp" alt="" class="w" style="height:96%">`:man(s.man,s.who,'w')}${man('d-'+s.mom,159,'m')}${s.mom==='straw'||s.man||s.pic[0]==='h'?'':`<img src="img/${s.pic}.webp" alt="" class="t wob">`}</div>`;
+ if(last){won('drive');audio.stop()}else{D.bay=STOPS[D.i].at;D.next=D.z+45}
+ card({title:last?s.end+' נוסעים הביתה':s.end,pic,say:s.say,btn:last?'ממשיכים':'ממשיכים לנסוע',go:last?prize:driveGo,back:false})}
+function drawRoad(){
+ const[W,H]=size(),g=dc,hor=H*.4,f=W*1.05,base=Math.min(H*.755,H-172*H/dr.clientHeight),cy=(base-hor)*6.2/f; // the car stands at `base`, 6.2 m ahead of the camera
+ const jx=D.shake?Math.sin(D.t*60)*D.shake*W*.008:0,HALF=4.1;
+ g.setTransform(1,0,0,1,jx,0);
+ const sky=IM['r-sky'];if(sky.naturalWidth){const h=hor*1.02,w=sky.naturalWidth/sky.naturalHeight*h,o=((bend(D.z)*.06*W+D.z*.05*W/40)%w+w)%w;for(let x=-o;x<W+20;x+=w)g.drawImage(sky,x,0,w+1,h)}
+ const cur=dz=>{const a=bend(D.z+20)*.0021;return a*dz*dz*dz/(dz+45)};
+ const P=(dz,X)=>[W/2+((X*HALF-D.x*HALF)+cur(dz))*f/dz,hor+cy*f/dz,f/dz];
+ g.fillStyle='#8fae57';g.fillRect(-20,hor,W+40,H-hor);
+ const quad=(z0,z1,a0,a1,b0,b1,c)=>{const p=P(z0,a0),q=P(z0,a1),r=P(z1,b1),t=P(z1,b0);p[1]=q[1]=Math.ceil(p[1]);r[1]=t[1]=Math.floor(r[1]);g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(r[0],r[1]);g.lineTo(t[0],t[1]);g.fill()};
+ const zs=[];for(let z=2.3;z<260;z+=Math.max(1.5,z*.07))zs.push(z);
+ const sd=STOPS[D.i]?.side||1,bay=z=>{const u=Math.abs(z+D.z-D.bay);return D.i>=STOPS.length?0:u<BAY/2?1:Math.max(0,1-(u-BAY/2)/16)};
+ for(let i=zs.length-2;i>=0;i--){const a=zs[i],b=zs[i+1],m=Math.floor((D.z+a)/9)%2;
+  if(m)quad(a,b,-14,14,-14,14,'#88a751');
+  const L=sd<0?1:0,R=1-L,A=bay(a),B=bay(b);
+  quad(a,b,-1.3-.75*L*A,1.3+.75*R*A,-1.3-.75*L*B,1.3+.75*R*B,'#c9b58d');quad(a,b,-1.16-.8*L*A,1.16+.8*R*A,-1.16-.8*L*B,1.16+.8*R*B,'#5d6469');
+  if(A>.98&&B>.98)L?quad(a,b,-1.9,-1.14,-1.9,-1.14,'#2f8fdd'):quad(a,b,1.14,1.9,1.14,1.9,'#2f8fdd');
+  if(!L||A<.3||m)quad(a,b,-1.06,-1.02,-1.06,-1.02,'#fff');if(!R||A<.3||m)quad(a,b,1.02,1.06,1.02,1.06,'#ffe27a')
+  }
+ for(let z=Math.ceil(D.z/12)*12;z<D.z+150;z+=12){const a=z-D.z;if(a>3)quad(a,a+4.5,-.02,.02,-.02,.02,'#fff')}
+ {const m=g.createLinearGradient(0,hor,0,hor+(H-hor)*.3);m.addColorStop(0,'#fff4d666');m.addColorStop(1,'#fff4d600');g.fillStyle=m;g.fillRect(-20,hor,W+40,(H-hor)*.3)}
+ // letters on the bay
+ if(D.i<STOPS.length&&D.bay-D.z>4&&D.bay-D.z<120){const[x,y,s]=P(D.bay-D.z,1.52*sd);g.save();g.translate(x,y);g.scale(1,.34);g.fillStyle='#fff';g.font=`700 ${s*2.6}px Fredoka,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('P',0,0);g.restore()}
+ const S=[];const put=(n,dz,X,h,txt,flip)=>{if(dz>2.2&&dz<200)S.push({n,dz,X,h,txt,flip})};
+ for(let z=Math.ceil((D.z+3)/13)*13;z<D.z+190;z+=13){const r=Math.abs(Math.sin(z*12.9)*43758)%1,k=['t-olive','t-orange','t-palm','t-orange','t-bush'][Math.floor(r*5)],h={'t-olive':4.6,'t-orange':3.8,'t-palm':7.5,'t-bush':1.7}[k];
+  const free=D.i>=STOPS.length||Math.abs(z-D.bay)>26;if(free||sd>0)put(k,z-D.z,-1.75-r*1.6,h);if(free||sd<0)put(k,z+6-D.z,1.8+((r*7)%1)*1.7,h)}
+ for(const q of SIGNS)put('s-sign',q[0]+45-D.z,1.62,4.6,q);
+ if(D.i<STOPS.length){const s=STOPS[D.i];put(s.b,D.bay+9-D.z,(big(s)?3.3:3.15)*sd,big(s)?10.5:s.k==='straw'?6.8:6.6,s.sign);if(s.man)put(s.man,D.bay+3-D.z,2.2*sd,s.who/100*2.2)}
+ for(const c of D.cars)put(c.n,c.z-D.z,c.x,c.n==='v-tractor'?2.9:c.n==='v-van'?2.2:1.7,0);
+ S.push({me:1,dz:6.2});S.sort((a,b)=>b.dz-a.dz);
+ for(const o of S){if(o.me){const n=D.a<-14?'c-back1':D.a>14?'c-back2':'c-back0',h=Math.min(W*.37,H*.235),w=pw(n,h);const y=base+Math.sin(D.t*22)*D.v*W*.00006;g.fillStyle='#0004';g.beginPath();g.ellipse(W/2,base-h*.03,w*.47,h*.07,0,0,7);g.fill();g.drawImage(IM[n],W/2-w/2,y-h,w,h);
+   if(D.brake){g.fillStyle='#ff2a2a99';for(const q of[-1,1]){g.beginPath();g.ellipse(W/2+q*w*.36,y-h*.55,w*.05,h*.1,0,0,7);g.fill()}}continue}
+  const im=IM[o.n];if(!im?.naturalWidth)continue;const[x,y,s]=P(o.dz,o.X),h=o.h*s,w=pw(o.n,h);if(x+w/2<-20||x-w/2>W+20)continue;g.globalAlpha=Math.min(1,(200-o.dz)/40);g.drawImage(im,x-w/2,y-h,w,h);
+  if(o.txt)label(g,o,x,y,w,h);g.globalAlpha=1}
+ g.setTransform(1,0,0,1,0,0)}
+/* names on the blank signs; [centre x, centre y, width] as parts of the picture */
+const big=s=>s.k==='gal'||s.k==='edu';
+const BOARD={'s-nails':[.513,.206,.52,'#a8456b'],'s-mall':[.5,.2,.34,'#123640'],'s-straw':[.5,.09,.5,'#7b2b1c'],'s-food':[.5,.17,.6,'#5a3a22'],'s-train':[.5,.27,.32,'#fff'],'s-sign':[.5,.27,.8,'#fff'],'s-meat':[.525,.225,.6,'#f3d9a0'],'s-barber':[.525,.214,.62,'#5a3a22'],'s-pilates':[.495,.223,.5,'#5a3a22'],'s-edu':[.5,.572,.36,'#fff']};
+function label(g,o,x,y,w,h){const b=BOARD[o.n];if(!b)return;const L=Array.isArray(o.txt)?o.txt.slice(1).filter(Boolean):[o.txt];g.fillStyle=b[3];g.textAlign='center';g.textBaseline='middle';g.direction='rtl';
+ L.forEach((t,i)=>{const fs=Math.min(w*b[2]/(t.length*.56),h*.13);if(fs<5)return;g.font=`700 ${fs}px Fredoka,Arial`;g.fillText(t,x-w/2+w*b[0],y-h+h*b[1]+(i-(L.length-1)/2)*fs*1.1)})}
+/* controls */
+{const w=$('wheel');let x0=0,a0=0;
+ w.onpointerdown=e=>{e.preventDefault();w.setPointerCapture(e.pointerId);D.hold=1;x0=e.clientX;a0=D.a||0};
+ w.onpointermove=e=>{if(D.hold)D.a=Math.max(-100,Math.min(100,a0+(e.clientX-x0)*1.15))};
+ w.onpointerup=w.onpointercancel=()=>D.hold=0;
+ const b=$('brake'),h=$('horn'),set=v=>{if(D.on){D.brake=v;b.classList.toggle('down',!!v);if(v)tone(300,.25,.03,0,180)}};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);set(1)};b.onpointerup=b.onpointercancel=()=>set(0);
+ let toot=()=>{},t0=0; // the horn sounds as long as the button is held, and never shorter than 0.35 s
+ const beep=()=>{if(!D.on)return;toot();t0=performance.now();toot=audio.sfx('media/sfx/car-horn.mp3',{vol:.7});const c=D.cars.find(c=>c.z>D.z&&c.z-D.z<60);if(c&&Math.abs(c.x-D.x)<.7){c.to=c.x>0?-.55:.55;tip('תודה!',1.2)}};
+ h.onpointerdown=e=>{e.preventDefault();h.classList.add('down');h.setPointerCapture(e.pointerId);beep()};h.onpointerup=h.onpointercancel=()=>{h.classList.remove('down');setTimeout(toot,Math.max(0,350-performance.now()+t0))};
+ $('pads').oncontextmenu=e=>e.preventDefault();
+ const key=v=>e=>{if(mode!=='drive'||!D.on)return;const k=e.code;if(k==='ArrowLeft')D.key=v?-1:0;else if(k==='ArrowRight')D.key=v?1:0;else if(k==='ArrowDown')set(v);else if(k==='Space'&&v&&!e.repeat)beep();else return;e.preventDefault()};
+ addEventListener('keydown',key(1));addEventListener('keyup',key(0));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='drive'&&D.on){unring();$('pop').hidden=true;D.on=0;D.brake=D.hold=0;card({title:'הפסקה קצרה',btn:'ממשיכים',go:driveGo})}})}
+
+
+/* ---------- the puzzle: 12 pieces, 3 in a row ---------- */
+/* which pieces are open from the start, and which three come from every station */
+const PART={start:[0,5,10],home:[1,3,8],mall:[2,6,11],drive:[4,7,9]};
+const owned=()=>[...PART.start,...['home','mall','drive'].flatMap(k=>done[k]?PART[k]:[])];
+/* the photo behind each piece, and its place in the collage: [photo, column, row, columns, rows] of a 4 x 6 grid without gaps. The family is in the middle, as wide as the screen. */
+const BACK=[[9,0,0,1,1],[7,1,0,1,1],[4,2,0,1,1],[12,3,0,1,1],[1,0,1,4,3],[5,0,4,1,1],[11,1,4,1,1],[8,2,4,1,1],[6,3,4,1,1],[10,0,5,1,1],[2,1,5,1,1],[3,2,5,2,1]];
+/* one side of a piece: flat (0), a knob going out (1) or a hole (-1) */
+const cut=(x,y,dx,dy,k)=>{const p=(a,b)=>`${x+dx*a-dy*b*k} ${y+dy*a+dx*b*k}`;return k?`L${p(37,0)}C${p(47,-3)} ${p(30,-22)} ${p(50,-22)}C${p(70,-22)} ${p(53,-3)} ${p(63,0)}L${p(100,0)}`:`L${p(100,0)}`};
+const knob=(r,c)=>(r*5+c*3)%2?1:-1;
+const shape=i=>{const r=Math.floor(i/3),c=i%3;return `M0 0${cut(0,0,1,0,r?-knob(r,c):0)}${cut(100,0,0,1,c<2?knob(r+4,c+1):0)}${cut(100,100,-1,0,r<3?knob(r+1,c):0)}${cut(0,100,0,-1,c?-knob(r+4,c):0)}Z`};
+let pid=0;
+const piece=i=>{const n='pz'+pid++,d=shape(i);return `<svg viewBox="-25 -25 150 150" aria-hidden="true"><clipPath id="${n}"><path d="${d}"/></clipPath><image href="img/puzzle.webp" x="${-(i%3)*100}" y="${-Math.floor(i/3)*100}" width="300" height="400" preserveAspectRatio="none" clip-path="url(#${n})"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/></svg>`};
+let fresh=0;
+/* called on every win. Only the first win of a station brings pieces. */
+function won(k){fresh=done[k]?0:k;done[k]=1;save()}
+function prize(){const k=fresh;fresh=0;if(!k)return toMap();win();
+ card({title:'זכית בעוד 3 חלקים לפאזל!',pic:`<div class="won3">${PART[k].map(piece).join('')}</div>`,text:`<p>יש לך ${owned().length} מתוך 12 חלקים</p>`,btn:'למפה',go:()=>toMap(k),back:false})}
+/* the three pieces fly over the map to the cake, which hops when each one lands */
+function flyPieces(k){const land=$('land'),cake=land.querySelector('.mcake'),come=()=>{const p=land.querySelector('.party');if(p)p.hidden=false};
+ if(still())return come();
+ const[x0,y0]=SPOT[k],[x1]=SPOT.end,y1=79;land.querySelectorAll('.fly').forEach(e=>e.remove());
+ PART[k].forEach((i,n)=>{const e=document.createElement('div');e.className='fly';e.innerHTML=piece(i);e.style.cssText=`left:${x0}%;top:${y0}%;transform:translate(-50%,-50%) scale(0)`;land.append(e);
+  const at=(x,y,s,o=1)=>({left:x+'%',top:y+'%',transform:`translate(-50%,-50%) scale(${s}) rotate(${(n-1)*14*s}deg)`,opacity:o});
+  e.animate([at(x0,y0,0),{...at(x0+(n-1)*13,y0-7,1),offset:.25},{...at(x0+(n-1)*13,y0-7,1),offset:.4},{...at((x0+x1)/2+(n-1)*6,(y0+y1)/2-8,.9),offset:.7},at(x1,y1,.35,.6)],{duration:2100,delay:n*260,easing:'ease-in-out',fill:'both'}).onfinish=()=>{e.remove();if(mode!=='map')return;
+   tone([660,784,988][n],.22,.08);cake.animate([{transform:'none'},{transform:'translateY(-14%) scale(1.09)'},{transform:'none'}],{duration:320,easing:'ease-out'});if(n===2)come()}})}
+/* sizes: one piece is c pixels wide. Pieces are drawn 1.5 c wide, because of the knobs. */
+let Z={};
+function puzzleSize(tray){const W=$('stage').clientWidth,H=$('stage').clientHeight,top=tray?64:112,c=Math.floor(Math.min(W*.86/3,tray?(H-top-84)/6.75:(H-top-120)/4));return{W,H,c,x:(W-c*3)/2,y:tray?top+12:(H-c*4)/2-10}}
+function puzzleFrame(z,all){const f=$('frame');f.style.cssText=`left:${z.x}px;top:${z.y}px;width:${z.c*3}px;height:${z.c*4}px`;f.innerHTML=(all?'<i></i>':'')+`<svg viewBox="0 0 300 400" aria-hidden="true">${[...Array(12).keys()].map(i=>`<path transform="translate(${i%3*100} ${Math.floor(i/3)*100})" d="${shape(i)}" fill="${all?'none':'#e9dcc3'}" stroke="#a58f6a" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="5 4"/>`).join('')}</svg>`}
+const setPc=(e,x,y,w,h=w)=>{e.style.transform=`translate(${x}px,${y}px)`;e.style.width=w+'px';e.style.height=h+'px'};
+const homeOf=(i,z)=>[z.x+(i%3-.25)*z.c,z.y+(Math.floor(i/3)-.25)*z.c,z.c*1.5];
+/* Her pieces are mixed under the frame, and she drags each one home. No clock, no losing.
+   look: the stations are not all done, so some pieces are still missing. */
+const puzzleLook=()=>puzzlePlay(1);
+function puzzlePlay(look){show('puz');$('puz').classList.remove('col');look=look===1;
+ const mix=shuffle(look?owned():[...Array(12).keys()]);let left=mix.length,z;
+ $('puz').innerHTML=`<button class="round" id="puzQ" aria-label="חזרה למפה" style="position:absolute;top:10px;right:10px;z-index:3">${svg('0 0 24 24','<path d="M9 5l7 7-7 7" fill="none" stroke="#123640" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')}</button><h2 id="puzT">${look?`יש לך ${left} מתוך 12 חלקים`:'גוררים כל חלק למקום'}</h2><div id="frame"></div>${mix.map(i=>`<button class="pc" data-i="${i}" aria-label="חלק ${i+1} מתוך 12"><span class="two">${piece(i)}${look?'':`<img class="ph" src="img/f-${BACK[i][0]}.webp" alt="">`}</span></button>`).join('')}${look?'<p id="puzN">גוררים כל חלק למקום</p><button class="cta" id="puzB" hidden>חזרה למפה</button>':''}`;
+ if(look)$('puzB').onclick=toMap;
+ $('puzQ').onclick=toMap;const all=[...$('puz').querySelectorAll('.pc')];
+ const rest=(e,n)=>{const w=z.W/4.2,s=Math.min(w*1.15,z.c*1.2),row=Math.floor(n/4);setPc(e,z.W/2+w*(n%4-1.5)-s/2,z.y+z.c*4+18+row*s*.79-s*.06,s)};
+ const lay=()=>{z=puzzleSize(1);if(left||look)puzzleFrame(z,1);if(look){const b=z.y+z.c*4+18+Math.ceil(mix.length/4)*Math.min(z.W/4.2*1.15,z.c*1.2)*.79;$('puzN').style.top=b+14+'px';$('puzB').style.top=z.y+z.c*4+70+'px';if(!left)$('puzN').style.top=z.y+z.c*4+26+'px'}all.forEach((e,n)=>e.photo?collage(e):e.classList.contains('in')?setPc(e,...homeOf(+e.dataset.i,z)):rest(e,n))};
+ const lock=e=>{e.className='pc in new lay';e.disabled=true;setPc(e,...homeOf(+e.dataset.i,z));good();if(!--left)look?($('puzN').textContent='כל הכבוד! שאר החלקים מחכים בתחנות',$('puzB').hidden=false,lay(),win()):setTimeout(reveal,still()?200:700)};
+ all.forEach((e,n)=>{let dx,dy,held=0;
+  e.onpointerdown=v=>{if(e.disabled)return;v.preventDefault();e.setPointerCapture(v.pointerId);held=1;const b=$('stage').getBoundingClientRect();dx=b.left;dy=b.top;e.className='pc drag';tone(520,.08,.05);e.onpointermove(v)};
+  e.onpointermove=v=>{if(held)setPc(e,v.clientX-dx-z.c*.75,v.clientY-dy-z.c*.75,z.c*1.5)};
+  e.onpointerup=v=>{if(!held)return;held=0;e.className='pc lay';const[x,y]=homeOf(+e.dataset.i,z);if(Math.hypot(v.clientX-dx-z.c*.75-x,v.clientY-dy-z.c*.75-y)<z.c*.45)lock(e);else rest(e,n)};
+  e.onpointercancel=()=>{held=0;e.className='pc lay';rest(e,n)};
+  e.onkeydown=v=>{if(!e.disabled&&(v.key==='Enter'||v.key===' ')){v.preventDefault();lock(e)}}});
+ // the surprise: piece after piece turns over, then the photos move into the collage
+ const collage=e=>{const[,x,y,w,h]=BACK[e.dataset.i],X=c=>Math.round(z.W*c/4),Y=r=>Math.round(z.H*r/6);setPc(e,X(x),Y(y),X(x+w)-X(x),Y(y+h)-Y(y))};
+ function reveal(){if(mode!=='puz')return;audio.play(...MUSIC.song);const step=still()?0:380,list=[...all].sort((a,b)=>a.dataset.i-b.dataset.i);$('puzT').textContent='הפתעה!';$('puzQ').hidden=true;win();
+  list.forEach((e,n)=>setTimeout(()=>{e.className='pc in flip';tone(392*2**(n/12),.14,.06)},n*step));
+  setTimeout(()=>{if(mode!=='puz')return;$('frame').style.opacity=0;$('puzT').textContent='';$('puz').classList.add('col');list.forEach(e=>{e.photo=1;e.className='pc in flip go';e.style.pointerEvents='auto';e.disabled=false;e.onpointerdown=e.onpointermove=e.onpointerup=e.onkeydown=null;
+    e.onclick=()=>{const b=document.createElement('button');b.className='big';b.setAttribute('aria-label','סוגרים את התמונה');b.innerHTML=`<img src="img/f-${BACK[e.dataset.i][0]}.webp" alt="">`;b.onclick=()=>b.remove();$('puz').append(b)};collage(e)});win();
+   setTimeout(()=>{if(mode!=='puz')return;const b=document.createElement('button');b.className='cta';b.textContent='ממשיכים לחגיגה';b.style.bottom='14px';b.onclick=finale;$('puz').append(b)},still()?0:1200)},12*step+(still()?0:900))}
+ Z={lay};lay()}
+addEventListener('resize',()=>{if(mode==='puz')Z.lay()});
+
+/* ---------- finale ---------- */
+function finale(){show('end');done.end=1;save();win();
+ const C=['#ffd23f','#ff5d5d','#4fd0cf','#ff9fc0','#fff'];
+ $('end').innerHTML=`<img class="bg" src="img/party.webp" alt=""><img class="me wob" src="img/d-hug.webp" alt="">`+svg('0 0 400 640',Array.from({length:46},(_,i)=>`<g transform="translate(${(i*87)%400} 0)"><rect class="conf" y="${(i*53)%60-30}" width="8" height="13" fill="${C[i%5]}" style="animation-duration:${4+i%5}s;animation-delay:-${(i*1.37)%7}s"/></g>`).join(''),'preserveAspectRatio="xMidYMid slice"')+'<div><h2>מזל טוב אמא!</h2></div><button class="link">חזרה למפה</button>';
+ $('end').querySelector('.link').onclick=toMap}
+
+function boot(d){let s=d;if(!s?.done)try{s=JSON.parse(localStorage.momGame)}catch{}done=s?.done||{};where=SPOT[s?.where]?s.where:'home';seen=s?.seen||{};toMap();
+ // her first touch is on this button: from here on the music can play
+ card({title:'המשחק של אמא',pic:'<img src="img/m-winner.webp" alt="" style="width:100%;height:100%;object-fit:contain">',text:'<p>כדאי להפעיל את הקול בטלפון</p>'+(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone?'<p style="font-size:15px"><b>למסך מלא:</b> לוחצים על שיתוף, ואז על "הוספה למסך הבית"</p>':''),btn:'מתחילים',go(){if(matchMedia('(pointer:coarse)').matches)full(1)},back:false})}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
